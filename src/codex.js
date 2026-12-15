@@ -71,7 +71,8 @@ export async function runCodex(prompt, { bin = DEFAULT_BIN, binArgs = [], timeou
 export async function codexStatus({ bin = DEFAULT_BIN, binArgs = [], env = {}, timeoutMs = 15000 } = {}) {
   try {
     const { code, stdout, stderr } = await run(bin, [...binArgs, 'login', 'status'], { timeoutMs, env });
-    const detail = (stdout + stderr).trim().split('\n')[0] || '';
+    const lines = (stdout + stderr).split('\n').map((l) => l.trim()).filter((l) => l && !l.startsWith('WARNING'));
+    const detail = lines[lines.length - 1] || '';
     return { ready: code === 0, detail: code === 0 ? detail || 'Signed in' : detail || 'Not signed in' };
   } catch (e) {
     return { ready: false, detail: e.code === 'ENOENT' ? 'Codex CLI not installed' : e.message };

@@ -32,6 +32,6 @@ test('codexStatus reports ready / not signed in / missing', async () => {
   assert.equal((await codexStatus(opts('ok'))).ready, true);
   const out = await codexStatus(opts('loggedout'));
   assert.equal(out.ready, false);
-  assert.match(out.detail, /not/i);
+  assert.equal(out.detail, 'Not logged in'); // WARNING lines are skipped
   assert.equal((await codexStatus({ bin: 'definitely-not-a-real-codex-binary' })).ready, false);
 });

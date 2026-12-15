@@ -6,6 +6,7 @@ const mode = process.env.FAKE_CODEX || 'ok';
 
 if (args[0] === 'login' && args[1] === 'status') {
   if (mode === 'loggedout') {
+    console.error('WARNING: failed to clean up stale arg0 temp dirs: Permission denied (os error 13)');
     console.log('Not logged in');
     process.exit(1);
   }

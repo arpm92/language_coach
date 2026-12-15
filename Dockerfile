@@ -1,8 +1,13 @@
 FROM node:24-slim
 
 # Codex CLI (signed in with a ChatGPT plan) does the corrections.
+# ca-certificates: the slim image has no system CA store; Node bundles its own,
+# but Codex (Rust) needs /etc/ssl/certs or every HTTPS request fails.
 ARG CODEX_VERSION=0.177.4
-RUN npm install -g @openai/codex@${CODEX_VERSION} \
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends ca-certificates \
+ && rm -rf /var/lib/apt/lists/* \
+ && npm install -g @openai/codex@${CODEX_VERSION} \
  && npm cache clean --force \
  && mkdir -p /data /codex \
  && chown node:node /data /codex
