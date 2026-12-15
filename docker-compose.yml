@@ -10,7 +10,9 @@ services:
       - TZ=Europe/Berlin
     volumes:
       - E:/docker/language-coach/data:/data     # SQLite database (coach.db)
-      - E:/docker/language-coach/codex:/codex   # Codex CLI sign-in (auth.json) - keep private
+      # Codex sign-in needs file locking and atomic renames, which Windows bind mounts lack,
+      # so it lives in a Docker named volume instead of E:/docker.
+      - codex:/codex
     ports:
       - "8095:8080"   # change the host port if 8095 is taken
 
