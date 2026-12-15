@@ -3,7 +3,6 @@ import { spawn } from 'node:child_process';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { RESULT_SCHEMA } from './prompt.js';
 
 const DEFAULT_BIN = process.env.CODEX_BIN || 'codex';
 
@@ -38,12 +37,12 @@ function run(bin, args, { input, timeoutMs, env, cwd }) {
   });
 }
 
-export async function runCodex(prompt, { bin = DEFAULT_BIN, binArgs = [], timeoutMs = 60000, env = {} } = {}) {
+export async function runCodex(prompt, { schema = null, bin = DEFAULT_BIN, binArgs = [], timeoutMs = 60000, env = {} } = {}) {
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'coach-'));
   try {
     const schemaPath = path.join(dir, 'schema.json');
     const outPath = path.join(dir, 'last.txt');
-    await fs.writeFile(schemaPath, JSON.stringify(RESULT_SCHEMA));
+    if (schema) await fs.writeFile(schemaPath, JSON.stringify(schema));
     const args = [
       ...binArgs,
       'exec',
@@ -51,7 +50,7 @@ export async function runCodex(prompt, { bin = DEFAULT_BIN, binArgs = [], timeou
       '--ephemeral',
       '--sandbox', 'read-only',
       '--color', 'never',
-      '--output-schema', schemaPath,
+      ...(schema ? ['--output-schema', schemaPath] : []),
       '-o', outPath,
       '-C', dir,
       '-',

@@ -26,7 +26,8 @@ process.stdin.on('end', () => {
     return;
   }
   const out = args[args.indexOf('-o') + 1];
-  const schemaOk = fs.existsSync(args[args.indexOf('--output-schema') + 1]);
-  fs.writeFileSync(out, JSON.stringify({ echo: input.trim(), schemaOk, args }));
+  const i = args.indexOf('--output-schema');
+  const schema = i >= 0 ? JSON.parse(fs.readFileSync(args[i + 1], 'utf8')) : null;
+  fs.writeFileSync(out, JSON.stringify({ echo: input.trim(), schema, args }));
   process.exit(0);
 });
