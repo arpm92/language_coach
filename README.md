@@ -45,16 +45,16 @@ In Portainer → Containers → `language-coach` → **Console** (user `node`, `
 codex login --device-auth
 ```
 
-Open the link on your phone or laptop, enter the code and sign in with your ChatGPT account. The sign-in is saved in `E:/docker/language-coach/codex/` and survives restarts. Check with `codex login status`.
+Open the link on your phone or laptop, enter the code and sign in with your ChatGPT account. The sign-in is saved in the Docker named volume `language-coach-codex` and survives restarts and redeploys. (It can't live on a Windows bind mount such as `E:/docker/...`: Codex needs file locking and atomic renames there and fails with *Permission denied*.) Check with `codex login status`.
 
-Alternative: sign in with Codex on another PC and copy its `~/.codex/auth.json` to `E:/docker/language-coach/codex/auth.json`.
+Alternative: sign in with Codex on another PC and copy its `~/.codex/auth.json` into the container with `docker cp auth.json language-coach:/codex/auth.json`.
 
 `auth.json` is a credential: don't commit, share or back it up to a public place.
 
 ## Data and backup
 
 - `E:/docker/language-coach/data/coach.db` – everything you saved (SQLite). Back up this file.
-- `E:/docker/language-coach/codex/` – Codex sign-in.
+- Docker volume `language-coach-codex` – Codex sign-in (`/codex` in the container).
 
 ## Update
 

@@ -13,3 +13,7 @@ services:
       - E:/docker/language-coach/codex:/codex   # Codex CLI sign-in (auth.json) - keep private
     ports:
       - "8095:8080"   # change the host port if 8095 is taken
+
+volumes:
+  codex:
+    name: language-coach-codex

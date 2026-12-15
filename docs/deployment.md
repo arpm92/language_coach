@@ -10,7 +10,7 @@ Server: 192.168.50.102 (Docker Desktop on Windows, Portainer endpoint 3).
 | Stack | `language-coach` (Portainer stack id 18), new stack, compose = [docker-compose.yml](../docker-compose.yml) |
 | Container | `language-coach`, `restart: unless-stopped`, `TZ=Europe/Berlin`, runs as user `node` |
 | Port | host `8095` → container `8080` (checked free before deploy) |
-| Data | `E:/docker/language-coach/data` (SQLite), `E:/docker/language-coach/codex` (Codex sign-in) |
+| Data | `E:/docker/language-coach/data` (SQLite); Codex sign-in in named volume `language-coach-codex` (see below) |
 | Pi-hole | Local DNS record `deutsch.peanut` → `192.168.50.102` |
 | Nginx Proxy Manager | Proxy host `deutsch.peanut` → `http://host.docker.internal:8095`, HTTP only, public (same pattern as the other `.peanut` hosts) |
 | Homer | Tile "Deutsch Coach" (`fas fa-language`, `http://deutsch.peanut`) appended to the **Tools** group in `E:/docker/homer/assets/config.yml`; backup `config.yml.bak-20261215-deutsch` |
@@ -25,4 +25,5 @@ codex login --device-auth
 codex login status
 ```
 
-Known harmless warning on Windows bind mounts: `failed to clean up stale arg0 temp dirs: Permission denied`.
+### Fix 2026-12-15: Codex sign-in failed with "Permission denied"
+`codex login` could not save `auth.json` on the Windows bind mount `E:/docker/language-coach/codex` (no file locking / atomic rename on Docker Desktop bind mounts; left `auth.json.lock` and `.tmp`). Stack updated: `/codex` is now the named volume `language-coach-codex`. The old folder `E:/docker/language-coach/codex` is no longer used and can be deleted by hand.
