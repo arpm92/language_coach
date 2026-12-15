@@ -1,0 +1,28 @@
+# Deployment log — home server
+
+Server: 192.168.50.102 (Docker Desktop on Windows, Portainer endpoint 3).
+
+## 2026-12-15 — v1.0.0
+
+| What | Value |
+|---|---|
+| Image | `language-coach:1.0.0`, built on the server via Portainer → Images → Build (upload of `git archive HEAD`, commit `b0de931`). Base `node:24-slim`, Codex CLI 0.177.4. |
+| Stack | `language-coach` (Portainer stack id 18), new stack, compose = [docker-compose.yml](../docker-compose.yml) |
+| Container | `language-coach`, `restart: unless-stopped`, `TZ=Europe/Berlin`, runs as user `node` |
+| Port | host `8095` → container `8080` (checked free before deploy) |
+| Data | `E:/docker/language-coach/data` (SQLite), `E:/docker/language-coach/codex` (Codex sign-in) |
+| Pi-hole | Local DNS record `deutsch.peanut` → `192.168.50.102` |
+| Nginx Proxy Manager | Proxy host `deutsch.peanut` → `http://host.docker.internal:8095`, HTTP only, public (same pattern as the other `.peanut` hosts) |
+| Homer | Tile "Deutsch Coach" (`fas fa-language`, `http://deutsch.peanut`) appended to the **Tools** group in `E:/docker/homer/assets/config.yml`; backup `config.yml.bak-20261215-deutsch` |
+| Uptime Kuma | HTTP monitor "Deutsch Coach" → `http://192.168.50.102:8095/`, 60 s interval, group **Tools** (monitor id 42). Not added to the status page `home`. |
+
+## Codex sign-in
+
+Not done by the deployer (credentials stay with the owner). In Portainer → Containers → `language-coach` → Console, user `node`:
+
+```sh
+codex login --device-auth
+codex login status
+```
+
+Known harmless warning on Windows bind mounts: `failed to clean up stale arg0 temp dirs: Permission denied`.
