@@ -1,6 +1,6 @@
 {
   "name": "language-coach",
-  "version": "1.0.1",
+  "version": "2.0.0",
   "description": "Self-hosted German coach: corrects your German via Codex CLI, tracks error patterns, exports Anki cards.",
   "type": "module",
   "private": true,

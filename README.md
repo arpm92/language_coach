@@ -1,11 +1,13 @@
-# Language Coach (Deutsch Coach)
+# Language Coach
 
-A small self-hosted web app for practising German at B1/B2 → C1:
+A small self-hosted web app for practising languages, one tab per language (e.g. German, Spanish, Japanese). You create the languages yourself (**+** in the top bar). For each language:
 
-- **Korrigieren** – paste German text (an email draft, a Teams message, your daily log). You get the corrected text, each error labeled with its pattern (verb position, adjective ending, gender, …) and a one-line explanation, plus up to 3 useful B2/C1 phrases.
-- **Meine Fehler** – your error patterns over the last 14 days, your current 2-week grammar target, errors per 100 words per week.
-- **Heute** – the daily routine checklist (shadowing, Anki, write-first, log sentences) and the measurement dates (weeks 0, 6, 12).
-- **Anki** – download new errors and phrases as a TSV file that Anki imports directly. Each card is exported once.
+- **Correct** – paste a text (email draft, chat message, daily log). You get the corrected text, each error labeled with an error pattern and a one-line explanation, plus up to 3 useful phrases.
+- **Practice** – a short random writing topic plus a grammar structure to use, picked from your weakest grammar pattern. Check your answer: normal correction plus a verdict on whether you used the structure.
+- **Cards** – spaced repetition of your own errors and phrases, in the browser. Space shows the answer, keys 1–4 rate (Again / Hard / Good / Easy). Up to 20 new cards per day.
+- **Errors** – your patterns over the last 14 days, your 2-week grammar target, errors per 100 words (or characters for Japanese/Chinese) per week, recent errors (you can delete a correction).
+- **Today** – daily checklist (shadowing, cards, practice, write-first, log sentences) and the measurement dates (weeks 0, 6, 12).
+- **⚙ Settings** – level, native language, explanation language, goal, the error patterns (proposed by Codex when you create the language, editable), **Reset** (clears the language's data and restarts the dates) and **Delete**. Both ask you to type the language name.
 
 Corrections come from your **ChatGPT subscription** through the [Codex CLI](https://developers.openai.com/codex/auth), running inside the container. No API key. If Codex is not signed in or fails, the app shows the prompt so you can paste it into ChatGPT yourself and paste the answer back; your text is never lost.
 
@@ -27,15 +29,16 @@ Without Codex installed, corrections use the copy-paste fallback.
 ## Build the image
 
 ```bash
-docker build -t language-coach:1.0.0 .
-docker save language-coach:1.0.0 -o language-coach-1.0.0.tar
+docker build -t language-coach:2.0.0 .
 ```
+
+On the home server the image is built in Portainer → **Images → Build a new image → Upload** from a source archive (`git archive -o src.tar HEAD`), because the image tar is too big to upload.
 
 ## Deploy on the home server (Portainer)
 
-1. Portainer → **Images → Import** → upload `language-coach-1.0.0.tar`.
+1. Build `language-coach:<version>` in Portainer as above.
 2. Portainer → **Stacks → Add stack** `language-coach` → paste [docker-compose.yml](docker-compose.yml) (check the host port is free first) → Deploy.
-3. Open `http://<server>:8095`. The badge shows *Codex: nicht angemeldet* until you sign in.
+3. Open `http://<server>:8095`. The badge shows *Codex: not signed in* until you sign in.
 
 ### Sign in to Codex (once, done by you)
 
@@ -58,9 +61,13 @@ Alternative: sign in with Codex on another PC and copy its `~/.codex/auth.json` 
 
 ## Update
 
-Rebuild with a new tag (e.g. `1.0.1`), import it in Portainer, change the tag in the stack and redeploy. Data stays in the volumes.
+Build a new tag (e.g. `2.0.1`), change the tag in the stack and redeploy. Data stays in the volumes.
+
+### Upgrading from 1.x
+
+On first start, 2.0 copies `coach.db` to `coach.db.bak-v1` and moves all v1 data into a language called **German** (B1/B2, native Spanish). The log says `Migrated v1 data into the language "German"`. The Anki export is gone; cards are reviewed in the **Cards** tab, and v1 errors and phrases become cards too.
 
 ## Notes
 
 - OpenAI recommends API keys for automated Codex use; signing in with a ChatGPT plan works today but could change. The copy-paste fallback keeps the app usable if it does.
-- Each correction takes about 5–20 s and counts against your plan's Codex usage.
+- Each correction, topic or pattern proposal takes about 5–20 s and counts against your plan's Codex usage.

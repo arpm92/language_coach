@@ -2,7 +2,7 @@
 # The image is built locally and imported into Portainer (Images -> Import), so it is never pulled.
 services:
   language-coach:
-    image: language-coach:1.0.1
+    image: language-coach:2.0.0
     pull_policy: never
     container_name: language-coach
     restart: unless-stopped
