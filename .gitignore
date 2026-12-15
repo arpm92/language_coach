@@ -2,3 +2,4 @@ node_modules/
 tmpdata/
 *.tar
 .env
+.superpowers/
