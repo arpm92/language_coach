@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#1f2a44">
+  <title>Deutsch Coach</title>
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>Deutsch Coach</h1>
+    <span id="codex-badge" class="badge" title="Codex status">Codex …</span>
+  </header>
+
+  <nav role="tablist">
+    <button role="tab" data-tab="correct" aria-selected="true">Korrigieren</button>
+    <button role="tab" data-tab="errors">Meine Fehler</button>
+    <button role="tab" data-tab="today">Heute</button>
+    <button role="tab" data-tab="anki">Anki</button>
+  </nav>
+
+  <main>
+    <!-- Korrigieren -->
+    <section id="tab-correct" class="tab">
+      <p class="target-line">Aktuelles Ziel: <strong class="js-target">–</strong></p>
+      <label for="text" class="sr-only">Dein deutscher Text</label>
+      <textarea id="text" rows="8" maxlength="5000" placeholder="Schreib hier deinen deutschen Text: eine E-Mail, eine Teams-Nachricht oder 3–5 Sätze über deinen Tag."></textarea>
+      <div class="row">
+        <span id="count" class="muted">0 / 5000</span>
+        <button id="btn-correct" class="primary">Korrigieren</button>
+      </div>
+      <p id="msg" class="msg" hidden></p>
+
+      <div id="spinner" class="card spinner" hidden>
+        <span class="dot"></span> Codex korrigiert… (bis zu 60 s)
+      </div>
+
+      <div id="fallback" class="card" hidden>
+        <h2>Codex ist gerade nicht verfügbar</h2>
+        <p class="muted" id="fallback-reason"></p>
+        <ol>
+          <li>Kopiere den Prompt und füge ihn in ChatGPT ein.</li>
+          <li>Füge die Antwort von ChatGPT hier ein und speichere.</li>
+        </ol>
+        <details>
+          <summary>Prompt anzeigen</summary>
+          <pre id="fallback-prompt"></pre>
+        </details>
+        <button id="btn-copy" class="secondary">Prompt kopieren</button>
+        <label for="answer" class="sr-only">Antwort von ChatGPT</label>
+        <textarea id="answer" rows="6" placeholder="Antwort von ChatGPT hier einfügen (JSON)"></textarea>
+        <button id="btn-manual" class="primary">Antwort speichern</button>
+      </div>
+
+      <div id="result" hidden>
+        <div class="card">
+          <h2>Korrigierter Text</h2>
+          <p id="corrected" class="corrected"></p>
+          <button id="btn-copy-corrected" class="secondary small">Kopieren</button>
+        </div>
+        <h2 class="section-title">Fehler <span id="err-count" class="muted"></span></h2>
+        <div id="error-list"></div>
+        <h2 class="section-title">Nützliche Wendungen</h2>
+        <div id="chunk-list"></div>
+      </div>
+    </section>
+
+    <!-- Meine Fehler -->
+    <section id="tab-errors" class="tab" hidden>
+      <div class="card">
+        <h2>Grammatik-Ziel (2 Wochen)</h2>
+        <p>Aktuell: <strong class="js-target">–</strong></p>
+        <label for="target-select">Ziel festlegen</label>
+        <select id="target-select"></select>
+        <p class="muted small">„Automatisch“ nimmt dein häufigstes Muster der letzten 14 Tage.</p>
+      </div>
+      <div class="card">
+        <h2>Muster (letzte 14 Tage)</h2>
+        <div id="pattern-bars"><p class="muted">Noch keine Daten.</p></div>
+      </div>
+      <div class="card">
+        <h2>Fehler pro 100 Wörter</h2>
+        <table id="week-table"><thead><tr><th>Woche</th><th>Wörter</th><th>Fehler</th><th>/100</th></tr></thead><tbody></tbody></table>
+      </div>
+      <h2 class="section-title">Letzte Fehler</h2>
+      <div id="recent-errors"></div>
+    </section>
+
+    <!-- Heute -->
+    <section id="tab-today" class="tab" hidden>
+      <div class="card">
+        <h2 id="today-title">Heute</h2>
+        <ul class="checklist" id="checklist"></ul>
+        <p id="today-progress" class="muted"></p>
+      </div>
+      <div class="card">
+        <h2>Fokus</h2>
+        <p>Grammatik-Ziel: <strong class="js-target">–</strong></p>
+        <p>Schreib deine Log-Sätze heute mit diesem Muster.</p>
+      </div>
+      <div class="card">
+        <h2>Messungen</h2>
+        <ul id="measurements" class="plain"></ul>
+        <p class="muted small">An jedem Termin: 300 Wörter schreiben, 2-Minuten-Monolog aufnehmen, Online-Test.</p>
+      </div>
+    </section>
+
+    <!-- Anki -->
+    <section id="tab-anki" class="tab" hidden>
+      <div class="card">
+        <h2>Karten exportieren</h2>
+        <p>Lädt alle neuen Fehler und Wendungen als Anki-Datei herunter. Jede Karte wird nur einmal exportiert.</p>
+        <a id="btn-anki" class="button primary" href="api/anki.tsv" download>Neue Karten herunterladen</a>
+      </div>
+      <div class="card">
+        <h2>Import in Anki</h2>
+        <ol>
+          <li>Anki am PC öffnen → <em>Datei → Importieren</em>.</li>
+          <li>Die .tsv-Datei wählen. Trennzeichen: <em>Tab</em>, Notiztyp: <em>Basic</em>.</li>
+          <li>Deck: „Deutsch – meine Fehler“.</li>
+        </ol>
+      </div>
+    </section>
+  </main>
+
+  <template id="tpl-error">
+    <div class="card error-card">
+      <span class="pattern"></span>
+      <p><s class="wrong"></s> → <strong class="right"></strong></p>
+      <p class="muted explanation"></p>
+    </div>
+  </template>
+  <template id="tpl-chunk">
+    <div class="card chunk-card">
+      <p><strong class="phrase"></strong> <span class="muted meaning"></span></p>
+      <p class="example"></p>
+    </div>
+  </template>
+
+  <script src="app.js" type="module"></script>
+</body>
+</html>

@@ -1,0 +1,15 @@
+# Portainer stack "language-coach" for the home server (Docker Desktop on Windows).
+# The image is built locally and imported into Portainer (Images -> Import), so it is never pulled.
+services:
+  language-coach:
+    image: language-coach:1.0.0
+    pull_policy: never
+    container_name: language-coach
+    restart: unless-stopped
+    environment:
+      - TZ=Europe/Berlin
+    volumes:
+      - E:/docker/language-coach/data:/data     # SQLite database (coach.db)
+      - E:/docker/language-coach/codex:/codex   # Codex CLI sign-in (auth.json) - keep private
+    ports:
+      - "8095:8080"   # change the host port if 8095 is taken
