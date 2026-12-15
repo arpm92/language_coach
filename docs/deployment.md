@@ -42,3 +42,4 @@ Built on the server (Images → Build, upload of `git archive HEAD` at commit `e
 - Checked live: one Codex correction (≈10 s, saved as correction 2 in German) and one practice topic (≈6 s); page and `/js/main.js` served via `deutsch.peanut`.
 - Images `language-coach:1.0.0` and `1.0.1` are still on the server and can be removed by hand. Keep `coach.db.bak-v1` until you're happy with 2.0.
 - The Homer tile and Kuma monitor still say "Deutsch Coach"; rename them by hand if you like.
+- Reset of German run on the owner's go-ahead (2026-12-15): corrections, errors, cards, topics and ticks cleared; settings, patterns and `coach.db.bak-v1` kept. Measurement dates: 15 Dec 2026, 26 Jan 2027, 9 Mar 2027.
