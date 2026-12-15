@@ -9,10 +9,11 @@ const publicDir = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 
 
 // Fake Codex: answers by schema shape; `fail` set makes a kind throw.
 function fakeCodex() {
-  const state = { fail: new Set(), calls: [], topicN: 0, structureUsed: true };
+  const state = { fail: new Set(), calls: [], topicN: 0, structureUsed: true, topicDelay: 0 };
   const fn = async (prompt, { schema } = {}) => {
     const kind = schema?.properties?.patterns ? 'patterns' : schema?.properties?.topic ? 'topic' : 'correct';
     state.calls.push({ kind, prompt });
+    if (kind === 'topic' && state.topicDelay) await new Promise((r) => setTimeout(r, state.topicDelay));
     if (state.fail.has(kind)) throw new Error(`${kind} down`);
     if (kind === 'patterns') {
       return JSON.stringify({ patterns: [
@@ -251,5 +252,40 @@ test('unknown language and old v1 routes give 404; static files and status work'
   const port = t.server.address().port;
   assert.equal((await fetch(`http://127.0.0.1:${port}/`)).status, 200);
   assert.equal((await fetch(`http://127.0.0.1:${port}/..%2f..%2fpackage.json`)).status, 404);
+  await t.close();
+});
+
+test('New topic during a running prefetch waits for it instead of a second Codex call', async () => {
+  const t = await withJapanese();
+  t.codex.state.topicDelay = 150;
+  await t.get(`${t.L}/practice`);
+  const p2 = await t.post(`${t.L}/practice/new`);
+  assert.equal(p2.body.topic.topic, 'Topic 2');
+  await t.server.idle();
+  assert.equal(t.codex.state.topicN, 3, 'topic 1, prefetched 2, then prefetch 3 — no duplicate');
+  await t.close();
+});
+
+test('a prefetch still running when settings change is thrown away', async () => {
+  const t = await withJapanese();
+  t.codex.state.topicDelay = 150;
+  await t.get(`${t.L}/practice`);
+  await t.put(t.L, { level: 'B1' });
+  await t.server.idle();
+  const p = await t.post(`${t.L}/practice/new`);
+  assert.equal(p.body.topic.topic, 'Topic 3', 'topic 2 was made for the old settings');
+  assert.ok(t.codex.state.calls.filter((c) => c.kind === 'topic').at(-1).prompt.includes('B1'));
+  await t.server.idle();
+  await t.close();
+});
+
+test('writes need a JSON content type (no cross-site form posts)', async () => {
+  const t = await withJapanese();
+  const port = t.server.address().port;
+  const res = await fetch(`http://127.0.0.1:${port}${t.L.replace(/^/, '')}/delete`.replace('//api', '/api'), {
+    method: 'POST', headers: { 'content-type': 'text/plain' }, body: JSON.stringify({ confirm: 'Japanese' }),
+  });
+  assert.equal(res.status, 415);
+  assert.equal((await t.get('/api/languages')).body.length, 1);
   await t.close();
 });

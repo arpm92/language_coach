@@ -183,3 +183,30 @@ test('v1 database migrates into German with backup, once', () => {
   again.close();
   fs.rmSync(dir, { recursive: true, force: true });
 });
+
+test('an archived pattern key from Codex is stored as other', () => {
+  const db = openDb(':memory:');
+  const id = db.createLanguage(ja);
+  db.savePatterns(id, db.getPatterns(id).filter((p) => p.key !== 'kanji'));
+  db.saveCorrection(id, 'x', res(['kanji']), 'codex');
+  assert.deepEqual(db.stats(id).byPattern.map((p) => p.pattern), ['other']);
+});
+
+test('a failing v1 migration rolls back and leaves v1 data intact; backup holds the data', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'coach-mig-'));
+  const file = path.join(dir, 'coach.db');
+  makeV1(file);
+  const v = new DatabaseSync(file);
+  v.exec('CREATE TABLE v1_chunks (x INTEGER)');
+  v.close();
+  assert.throws(() => openDb(file));
+  const after = new DatabaseSync(file);
+  assert.equal(after.prepare('SELECT COUNT(*) AS n FROM errors').get().n, 2);
+  assert.equal(after.prepare('SELECT COUNT(*) AS n FROM chunks').get().n, 1);
+  assert.equal(after.prepare("SELECT COUNT(*) AS n FROM sqlite_master WHERE name = 'languages'").get().n, 0);
+  after.close();
+  const bak = new DatabaseSync(path.join(dir, 'coach.db.bak-v1'));
+  assert.equal(bak.prepare('SELECT COUNT(*) AS n FROM errors').get().n, 2);
+  bak.close();
+  fs.rmSync(dir, { recursive: true, force: true });
+});

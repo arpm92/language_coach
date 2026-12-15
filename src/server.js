@@ -96,6 +96,9 @@ export function createServer({ db, runCodex = realRunCodex, codexStatus = realCo
 
   // ---------- helpers ----------
   const inflight = new Map(); // languageId -> prefetch promise
+  const generation = new Map(); // languageId -> counter, bumped when settings/patterns/target change
+  const gen = (id) => generation.get(id) ?? 0;
+  const invalidate = (id) => generation.set(id, gen(id) + 1);
 
   function lang(id) {
     const l = db.getLanguage(Number(id));
@@ -141,9 +144,10 @@ export function createServer({ db, runCodex = realRunCodex, codexStatus = realCo
     if (inflight.has(l.id)) return;
     const pattern = db.practicePattern(l.id);
     if (!pattern || db.hasReadyTopic(l.id, pattern.id)) return;
+    const started = gen(l.id);
     const job = generateTopic(l, pattern)
       .then((topic) => {
-        if (db.getLanguage(l.id)) db.addTopic(l.id, pattern.id, topic, 'ready');
+        if (gen(l.id) === started && db.getLanguage(l.id)) db.addTopic(l.id, pattern.id, topic, 'ready');
       })
       .catch((e) => log(`topic prefetch failed: ${e.message}`))
       .finally(() => inflight.delete(l.id));
@@ -152,6 +156,7 @@ export function createServer({ db, runCodex = realRunCodex, codexStatus = realCo
 
   async function servePractice(l) {
     let topic = db.currentTopic(l.id);
+    if (!topic && inflight.has(l.id)) await inflight.get(l.id);
     const pattern = db.practicePattern(l.id);
     if (!topic && pattern) {
       topic = db.promoteReadyTopic(l.id, pattern.id);
@@ -223,6 +228,7 @@ export function createServer({ db, runCodex = realRunCodex, codexStatus = realCo
       const l = lang(id);
       const body = await readJson(req);
       const info = validLanguage({ ...l, ...body }, l.id);
+      invalidate(l.id);
       return db.updateLanguage(l.id, info);
     }],
 
@@ -230,12 +236,15 @@ export function createServer({ db, runCodex = realRunCodex, codexStatus = realCo
 
     ['PUT', `${L}/patterns`, async (req, res, url, id) => {
       const l = lang(id);
-      return db.savePatterns(l.id, checkPatternList((await readJson(req)).patterns));
+      const list = checkPatternList((await readJson(req)).patterns);
+      invalidate(l.id);
+      return db.savePatterns(l.id, list);
     }],
 
     ['POST', `${L}/reset`, async (req, res, url, id) => {
       const l = lang(id);
       checkConfirm(l, (await readJson(req)).confirm);
+      invalidate(l.id);
       db.resetLanguage(l.id, localDate());
       return { ok: true, language: db.getLanguage(l.id) };
     }],
@@ -351,6 +360,7 @@ export function createServer({ db, runCodex = realRunCodex, codexStatus = realCo
       const l = lang(id);
       const { key } = await readJson(req);
       if (key && !keysOf(l).includes(key)) throw new HttpError(400, 'Unknown pattern');
+      invalidate(l.id);
       db.setTarget(l.id, key || null);
       return { target: db.currentTarget(l.id), manualTarget: db.getLanguage(l.id).target };
     }],
@@ -385,6 +395,9 @@ export function createServer({ db, runCodex = realRunCodex, codexStatus = realCo
     const url = new URL(req.url, 'http://local');
     try {
       const hit = match(req.method, url.pathname);
+      if (hit && req.method !== 'GET' && !/^application\/json\b/i.test(req.headers['content-type'] || '')) {
+        throw new HttpError(415, 'Send JSON (content-type: application/json).');
+      }
       if (hit) {
         const out = await hit.handler(req, res, url, ...hit.params);
         if (!res.headersSent) send(res, 200, out);

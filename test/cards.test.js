@@ -117,3 +117,23 @@ test('reviewing an old card on a later day does not use a new-card slot', () => 
   db.reviewCard(id, n.card.id, 'good');
   assert.equal(db.nextCard(id).newLeft, 20);
 });
+
+test('a card due later today counts as due (day intervals compare by local day)', () => {
+  const { db, id } = fresh();
+  clock = new Date('2026-12-15T21:00:00');
+  db.saveCorrection(id, 'x', res(1), 'codex');
+  db.reviewCard(id, db.nextCard(id).card.id, 'good');
+  clock = new Date('2026-12-16T08:00:00');
+  const n = db.nextCard(id);
+  assert.equal(n.due, 1);
+  assert.notEqual(n.card, null);
+});
+
+test('an Again card is not due before its 10 minutes', () => {
+  const { db, id } = fresh();
+  db.saveCorrection(id, 'x', res(1), 'codex');
+  db.reviewCard(id, db.nextCard(id).card.id, 'again');
+  assert.equal(db.nextCard(id).due, 0);
+  tick(10 * 60000);
+  assert.equal(db.nextCard(id).due, 1);
+});

@@ -100,7 +100,14 @@ export function openDb(path, { now = () => new Date() } = {}) {
     }
   };
 
-  if (needsMigration) tx(() => migrateV1(db, now()));
+  if (needsMigration) {
+    try {
+      tx(() => migrateV1(db, now()));
+    } catch (e) {
+      db.close();
+      throw new Error(`Migration from v1 failed, nothing was changed (backup: ${path}.bak-v1): ${e.message}`);
+    }
+  }
   db.exec(SCHEMA);
   db.prepare("INSERT INTO meta (key, value) VALUES ('schema_version', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value").run(String(SCHEMA_VERSION));
 

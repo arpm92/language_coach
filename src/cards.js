@@ -21,9 +21,16 @@ export function cardsApi(db, { one, all, run, now }) {
     return { id: Number(r.id), kind: r.kind, front: r.front, back: r.back, pattern: p?.key ?? null, patternLabel: p?.label ?? null, isNew: !r.first_seen };
   };
 
+  // Day intervals are due on their day (any time); "again" cards (interval 0) wait their 10 minutes.
+  const DUE = '(first_seen IS NOT NULL AND ((interval_days = 0 AND due <= ?) OR (interval_days > 0 AND due <= ?)))';
+  const dueArgs = (t) => {
+    const end = new Date(t.getFullYear(), t.getMonth(), t.getDate(), 23, 59, 59, 999);
+    return [t.toISOString(), end.toISOString()];
+  };
+
   function counts(langId, t) {
     const today = localDate(t);
-    const due = Number(one('SELECT COUNT(*) AS n FROM cards WHERE language_id = ? AND first_seen IS NOT NULL AND due <= ?', langId, t.toISOString()).n);
+    const due = Number(one(`SELECT COUNT(*) AS n FROM cards WHERE language_id = ? AND ${DUE}`, langId, ...dueArgs(t)).n);
     const seenToday = Number(one('SELECT COUNT(*) AS n FROM cards WHERE language_id = ? AND first_seen = ?', langId, today).n);
     const unseen = Number(one('SELECT COUNT(*) AS n FROM cards WHERE language_id = ? AND first_seen IS NULL', langId).n);
     return { due, newLeft: Math.max(0, Math.min(NEW_PER_DAY - seenToday, unseen)) };
@@ -31,10 +38,7 @@ export function cardsApi(db, { one, all, run, now }) {
 
   function nextCard(langId, t = now()) {
     const c = counts(langId, t);
-    let row = one(
-      'SELECT * FROM cards WHERE language_id = ? AND first_seen IS NOT NULL AND due <= ? ORDER BY due, id LIMIT 1',
-      langId, t.toISOString()
-    );
+    let row = one(`SELECT * FROM cards WHERE language_id = ? AND ${DUE} ORDER BY due, id LIMIT 1`, langId, ...dueArgs(t));
     if (!row && c.newLeft > 0) row = one('SELECT * FROM cards WHERE language_id = ? AND first_seen IS NULL ORDER BY id LIMIT 1', langId);
     return { card: toCard(row), ...c };
   }
