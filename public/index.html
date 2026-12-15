@@ -1,144 +1,210 @@
 <!DOCTYPE html>
-<html lang="de">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#1f2a44">
-  <title>Deutsch Coach</title>
+  <title>Language Coach</title>
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <header>
-    <h1>Deutsch Coach</h1>
+    <h1>Language Coach</h1>
     <span id="codex-badge" class="badge" title="Codex status">Codex …</span>
   </header>
 
-  <nav role="tablist">
-    <button role="tab" data-tab="correct" aria-selected="true">Korrigieren</button>
-    <button role="tab" data-tab="errors">Meine Fehler</button>
-    <button role="tab" data-tab="today">Heute</button>
-    <button role="tab" data-tab="anki">Anki</button>
+  <div class="langbar" role="tablist" aria-label="Languages">
+    <div id="lang-tabs" class="lang-tabs"></div>
+    <button id="btn-add-lang" class="lang-add" title="Add a language" aria-label="Add a language">+</button>
+  </div>
+
+  <nav id="subnav" role="tablist" aria-label="Sections" hidden>
+    <button role="tab" data-tab="correct" aria-selected="true">Correct</button>
+    <button role="tab" data-tab="practice">Practice</button>
+    <button role="tab" data-tab="cards">Cards</button>
+    <button role="tab" data-tab="errors">Errors</button>
+    <button role="tab" data-tab="today">Today</button>
+    <button role="tab" data-tab="settings" aria-label="Settings">⚙</button>
   </nav>
 
   <main>
-    <!-- Korrigieren -->
-    <section id="tab-correct" class="tab">
-      <p class="target-line">Aktuelles Ziel: <strong class="js-target">–</strong></p>
-      <label for="text" class="sr-only">Dein deutscher Text</label>
-      <textarea id="text" rows="8" maxlength="5000" placeholder="Schreib hier deinen deutschen Text: eine E-Mail, eine Teams-Nachricht oder 3–5 Sätze über deinen Tag."></textarea>
-      <div class="row">
-        <span id="count" class="muted">0 / 5000</span>
-        <button id="btn-correct" class="primary">Korrigieren</button>
-      </div>
-      <p id="msg" class="msg" hidden></p>
+    <p id="msg" class="msg" hidden></p>
 
-      <div id="spinner" class="card spinner" hidden>
-        <span class="dot"></span> Codex korrigiert… (bis zu 60 s)
-      </div>
-
-      <div id="fallback" class="card" hidden>
-        <h2>Codex ist gerade nicht verfügbar</h2>
-        <p class="muted" id="fallback-reason"></p>
-        <ol>
-          <li>Kopiere den Prompt und füge ihn in ChatGPT ein.</li>
-          <li>Füge die Antwort von ChatGPT hier ein und speichere.</li>
-        </ol>
-        <details>
-          <summary>Prompt anzeigen</summary>
-          <pre id="fallback-prompt"></pre>
-        </details>
-        <button id="btn-copy" class="secondary">Prompt kopieren</button>
-        <label for="answer" class="sr-only">Antwort von ChatGPT</label>
-        <textarea id="answer" rows="6" placeholder="Antwort von ChatGPT hier einfügen (JSON)"></textarea>
-        <button id="btn-manual" class="primary">Antwort speichern</button>
-      </div>
-
-      <div id="result" hidden>
-        <div class="card">
-          <h2>Korrigierter Text</h2>
-          <p id="corrected" class="corrected"></p>
-          <button id="btn-copy-corrected" class="secondary small">Kopieren</button>
+    <!-- New language -->
+    <section id="view-new" class="tab" hidden>
+      <div class="card">
+        <h2>Add a language</h2>
+        <div class="form-grid">
+          <label>Language <input id="new-name" maxlength="40" placeholder="e.g. Japanese" list="lang-suggest"></label>
+          <label>Your level <input id="new-level" maxlength="20" value="A2" list="level-list"></label>
+          <label>Your native language <input id="new-native" maxlength="40" value="Spanish"></label>
+          <label>Explanations in <input id="new-explain" maxlength="40" value="English"></label>
+          <label class="wide">Goal <input id="new-goal" maxlength="300" placeholder="e.g. travel conversations, work emails"></label>
         </div>
-        <h2 class="section-title">Fehler <span id="err-count" class="muted"></span></h2>
-        <div id="error-list"></div>
-        <h2 class="section-title">Nützliche Wendungen</h2>
-        <div id="chunk-list"></div>
+        <datalist id="lang-suggest"><option>German</option><option>Spanish</option><option>Japanese</option><option>French</option><option>Italian</option><option>Portuguese</option><option>Chinese</option><option>Korean</option></datalist>
+        <datalist id="level-list"><option>A1</option><option>A2</option><option>B1</option><option>B1/B2</option><option>B2</option><option>C1</option><option>C2</option></datalist>
+        <div class="row">
+          <button id="btn-cancel-new" class="secondary" hidden>Cancel</button>
+          <button id="btn-propose" class="primary">Propose error patterns</button>
+        </div>
+        <div id="new-spinner" class="spinner" hidden><span class="dot"></span> Codex is proposing patterns… (up to 60 s)</div>
+      </div>
+      <div id="new-step2" class="card" hidden>
+        <h2>Error patterns</h2>
+        <p class="muted small" id="new-source"></p>
+        <div id="new-patterns"></div>
+        <label>Count progress in
+          <select id="new-unit"><option value="words">words</option><option value="characters">characters (Japanese, Chinese)</option></select>
+        </label>
+        <div class="row"><span></span><button id="btn-create" class="primary">Create language</button></div>
       </div>
     </section>
 
-    <!-- Meine Fehler -->
+    <!-- Correct -->
+    <section id="tab-correct" class="tab" hidden>
+      <p class="target-line">Current target: <strong class="js-target">–</strong></p>
+      <label for="text" class="sr-only">Your text</label>
+      <textarea id="text" rows="8" maxlength="5000"></textarea>
+      <div class="row">
+        <span id="count" class="muted">0 / 5000</span>
+        <button id="btn-correct" class="primary">Correct</button>
+      </div>
+      <div id="correct-spinner" class="card spinner" hidden><span class="dot"></span> Codex is correcting… (up to 60 s)</div>
+      <div id="correct-fallback"></div>
+      <div id="correct-result"></div>
+    </section>
+
+    <!-- Practice -->
+    <section id="tab-practice" class="tab" hidden>
+      <div id="practice-spinner" class="card spinner" hidden><span class="dot"></span> <span class="js-spin-text">Finding a topic…</span></div>
+      <div id="topic-fallback"></div>
+      <div id="topic-card" class="card topic" hidden>
+        <p class="muted small">Write <span class="js-length"></span> about:</p>
+        <p class="topic-text js-topic"></p>
+        <div class="structure">
+          <p class="muted small">Use this structure:</p>
+          <p class="structure-text js-structure"></p>
+          <p class="small js-explanation"></p>
+          <p class="example small js-example"></p>
+        </div>
+        <div class="row"><span class="muted small">Pattern: <span class="js-pattern"></span></span><button id="btn-new-topic" class="secondary small">New topic</button></div>
+      </div>
+      <div id="practice-write" hidden>
+        <label for="practice-text" class="sr-only">Your answer</label>
+        <textarea id="practice-text" rows="7" maxlength="5000" placeholder="Write your answer here."></textarea>
+        <div class="row">
+          <span id="practice-count" class="muted">0 / 5000</span>
+          <button id="btn-check" class="primary">Check</button>
+        </div>
+      </div>
+      <div id="check-fallback"></div>
+      <div id="practice-result"></div>
+      <div id="practice-next" class="row" hidden><span></span><button id="btn-next-topic" class="primary">Next topic</button></div>
+    </section>
+
+    <!-- Cards -->
+    <section id="tab-cards" class="tab" hidden>
+      <p class="muted" id="cards-count"></p>
+      <div id="card-box" class="card flash" hidden>
+        <span class="pattern js-card-kind"></span>
+        <p class="flash-front js-front"></p>
+        <div class="js-back-wrap" hidden>
+          <hr>
+          <p class="flash-back js-back"></p>
+        </div>
+        <button id="btn-show" class="primary wide-btn">Show answer <kbd>space</kbd></button>
+        <div id="rate-row" class="rate-row" hidden>
+          <button data-rating="again" class="rate again">Again<kbd>1</kbd></button>
+          <button data-rating="hard" class="rate">Hard<kbd>2</kbd></button>
+          <button data-rating="good" class="rate good">Good<kbd>3</kbd></button>
+          <button data-rating="easy" class="rate">Easy<kbd>4</kbd></button>
+        </div>
+        <button id="btn-delete-card" class="link small">Delete this card</button>
+      </div>
+      <div id="cards-done" class="card" hidden>
+        <h2>All done for now</h2>
+        <p class="muted">New cards come from your corrections: every error and useful phrase becomes a card. Up to 20 new cards a day.</p>
+      </div>
+    </section>
+
+    <!-- Errors -->
     <section id="tab-errors" class="tab" hidden>
       <div class="card">
-        <h2>Grammatik-Ziel (2 Wochen)</h2>
-        <p>Aktuell: <strong class="js-target">–</strong></p>
-        <label for="target-select">Ziel festlegen</label>
+        <h2>Grammar target (2 weeks)</h2>
+        <p>Current: <strong class="js-target">–</strong></p>
+        <label for="target-select">Set target</label>
         <select id="target-select"></select>
-        <p class="muted small">„Automatisch“ nimmt dein häufigstes Muster der letzten 14 Tage.</p>
+        <p class="muted small">“Automatic” picks your most frequent pattern of the last 14 days. Practice uses the target when it is a grammar pattern.</p>
       </div>
       <div class="card">
-        <h2>Muster (letzte 14 Tage)</h2>
-        <div id="pattern-bars"><p class="muted">Noch keine Daten.</p></div>
+        <h2>Patterns (last 14 days)</h2>
+        <div id="pattern-bars"></div>
       </div>
       <div class="card">
-        <h2>Fehler pro 100 Wörter</h2>
-        <table id="week-table"><thead><tr><th>Woche</th><th>Wörter</th><th>Fehler</th><th>/100</th></tr></thead><tbody></tbody></table>
+        <h2>Errors per 100 <span class="js-unit">words</span></h2>
+        <table id="week-table"><thead><tr><th>Week</th><th class="js-unit-cap">Words</th><th>Errors</th><th>/100</th></tr></thead><tbody></tbody></table>
       </div>
-      <h2 class="section-title">Letzte Fehler</h2>
+      <h2 class="section-title">Recent errors</h2>
       <div id="recent-errors"></div>
     </section>
 
-    <!-- Heute -->
+    <!-- Today -->
     <section id="tab-today" class="tab" hidden>
       <div class="card">
-        <h2 id="today-title">Heute</h2>
+        <h2 id="today-title">Today</h2>
         <ul class="checklist" id="checklist"></ul>
         <p id="today-progress" class="muted"></p>
       </div>
       <div class="card">
-        <h2>Fokus</h2>
-        <p>Grammatik-Ziel: <strong class="js-target">–</strong></p>
-        <p>Schreib deine Log-Sätze heute mit diesem Muster.</p>
+        <h2>Focus</h2>
+        <p>Grammar target: <strong class="js-target">–</strong></p>
+        <p class="muted">Use it in your log sentences and in Practice.</p>
       </div>
       <div class="card">
-        <h2>Messungen</h2>
+        <h2>Measurements</h2>
         <ul id="measurements" class="plain"></ul>
-        <p class="muted small">An jedem Termin: 300 Wörter schreiben, 2-Minuten-Monolog aufnehmen, Online-Test.</p>
+        <p class="muted small">On each date: write 300 words, record a 2-minute monologue, take an online test.</p>
       </div>
     </section>
 
-    <!-- Anki -->
-    <section id="tab-anki" class="tab" hidden>
+    <!-- Settings -->
+    <section id="tab-settings" class="tab" hidden>
       <div class="card">
-        <h2>Karten exportieren</h2>
-        <p>Lädt alle neuen Fehler und Wendungen als Anki-Datei herunter. Jede Karte wird nur einmal exportiert.</p>
-        <a id="btn-anki" class="button primary" href="api/anki.tsv" download>Neue Karten herunterladen</a>
+        <h2>Language</h2>
+        <div class="form-grid">
+          <label>Language <input id="set-name" maxlength="40"></label>
+          <label>Your level <input id="set-level" maxlength="20" list="level-list"></label>
+          <label>Your native language <input id="set-native" maxlength="40"></label>
+          <label>Explanations in <input id="set-explain" maxlength="40"></label>
+          <label class="wide">Goal <input id="set-goal" maxlength="300"></label>
+          <label>Count progress in
+            <select id="set-unit"><option value="words">words</option><option value="characters">characters</option></select>
+          </label>
+        </div>
+        <div class="row"><span class="muted small" id="set-start"></span><button id="btn-save-lang" class="primary">Save</button></div>
       </div>
       <div class="card">
-        <h2>Import in Anki</h2>
-        <ol>
-          <li>Anki am PC öffnen → <em>Datei → Importieren</em>.</li>
-          <li>Die .tsv-Datei wählen. Trennzeichen: <em>Tab</em>, Notiztyp: <em>Basic</em>.</li>
-          <li>Deck: „Deutsch – meine Fehler“.</li>
-        </ol>
+        <h2>Error patterns</h2>
+        <p class="muted small">Renaming keeps your history. Removing a pattern hides it; its old errors stay in the stats.</p>
+        <div id="set-patterns"></div>
+        <div class="row"><span></span><button id="btn-save-patterns" class="primary">Save patterns</button></div>
+      </div>
+      <div class="card danger">
+        <h2>Reset this language</h2>
+        <p class="muted small">Deletes all corrections, errors, cards, practice topics and checklist ticks of this language and restarts the measurement dates from today. Settings and patterns stay. This cannot be undone.</p>
+        <label>Type the language name to confirm <input id="reset-confirm" autocomplete="off"></label>
+        <button id="btn-reset" class="danger-btn">Reset data</button>
+      </div>
+      <div class="card danger">
+        <h2>Delete this language</h2>
+        <p class="muted small">Removes the language with all its data. This cannot be undone.</p>
+        <label>Type the language name to confirm <input id="delete-confirm" autocomplete="off"></label>
+        <button id="btn-delete-lang" class="danger-btn">Delete language</button>
       </div>
     </section>
   </main>
 
-  <template id="tpl-error">
-    <div class="card error-card">
-      <span class="pattern"></span>
-      <p><s class="wrong"></s> → <strong class="right"></strong></p>
-      <p class="muted explanation"></p>
-    </div>
-  </template>
-  <template id="tpl-chunk">
-    <div class="card chunk-card">
-      <p><strong class="phrase"></strong> <span class="muted meaning"></span></p>
-      <p class="example"></p>
-    </div>
-  </template>
-
-  <script src="app.js" type="module"></script>
+  <script src="js/main.js" type="module"></script>
 </body>
 </html>
