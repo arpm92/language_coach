@@ -27,3 +27,9 @@ codex login status
 
 ### Fix 2026-12-15: Codex sign-in failed with "Permission denied"
 `codex login` could not save `auth.json` on the Windows bind mount `E:/docker/language-coach/codex` (no file locking / atomic rename on Docker Desktop bind mounts; left `auth.json.lock` and `.tmp`). Stack updated: `/codex` is now the named volume `language-coach-codex`. The old folder `E:/docker/language-coach/codex` is no longer used and can be deleted by hand.
+
+## 2026-12-15 — v1.0.1
+
+`codex login` failed with "error sending request for url": `node:24-slim` has no system CA store (`/etc/ssl/certs` missing). Node bundles its own CAs, the Codex CLI does not. 1.0.1 installs `ca-certificates` and hides Codex `WARNING` lines in the status badge.
+
+Built on the server the same way (Images → Build, upload of `git archive HEAD` at commit `2fbb59b`); stack `language-coach` updated to `image: language-coach:1.0.1`. Verified in the container: 297 certs, HTTPS to `auth.openai.com` with the system store → 200. Image `language-coach:1.0.0` is still on the server and can be removed by hand.
